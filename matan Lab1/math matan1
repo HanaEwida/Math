@@ -1,0 +1,79 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+
+def f(x):
+    return np.exp(2 * x)
+
+a, b = -1.0, 0.0
+exact = (1 - np.exp(-2)) / 2  # Exact integral value
+
+# --- Darboux sums on [-1, 0] ---
+def darboux_sums(n):
+    x = np.linspace(a, b, n + 1)
+    h = (b - a) / n
+    lower = h * np.sum(f(x[:-1]))  # m_k = f(x_{k-1})
+    upper = h * np.sum(f(x[1:]))   # M_k = f(x_k)
+    return lower, upper
+
+# --- Riemann sum with tag selection ---
+def riemann_sum(n, method='random'):
+    x = np.linspace(a, b, n + 1)
+    h = (b - a) / n
+    if method == 'left':
+        xi = x[:-1]
+    elif method == 'right':
+        xi = x[1:]
+    elif method == 'mid':
+        xi = (x[:-1] + x[1:]) / 2
+    else:  # random
+        xi = x[:-1] + np.random.uniform(0, h, n)
+    return h * np.sum(f(xi))
+
+# --- Trapezoidal rule ---
+def trapezoidal(n):
+    x = np.linspace(a, b, n + 1)
+    h = (b - a) / n
+    return h * (f(x[0])/2 + np.sum(f(x[1:-1])) + f(x[-1])/2)
+
+# --- Print results table ---
+print(f"{'n':>6} {'L_n':>12} {'U_n':>12} {'S_random':>12} {'Trap':>12} {'|I-L_n|':>12}")
+print("-" * 68)
+for n in [5, 10, 50, 100]:
+    L, U = darboux_sums(n)
+    R = riemann_sum(n, 'random')
+    T = trapezoidal(n)
+    print(f"{n:>6} {L:>12.6f} {U:>12.6f} {R:>12.6f} {T:>12.6f} {abs(exact - L):>12.2e}")
+print(f"\nExact: {exact:.8f}")
+
+# --- Plotting Darboux step functions for n=10 ---
+def plot_darboux(n, ax, kind='lower'):
+    x_fine = np.linspace(a, b, 400)
+    ax.plot(x_fine, f(x_fine), 'k-', lw=2, label=r'$f(x) = e^{2x}$')
+    
+    x_pts = np.linspace(a, b, n + 1)
+    h = (b - a) / n
+    color = '#4C72B0' if kind == 'lower' else '#DD8452'
+    
+    for i in range(n):
+        ht = f(x_pts[i]) if kind == 'lower' else f(x_pts[i+1])
+        rect = patches.Rectangle(
+            (x_pts[i], 0), h, ht,
+            lw=0.5, edgecolor='black', facecolor=color, alpha=0.5)
+        ax.add_patch(rect)
+        
+    L, U = darboux_sums(n)
+    val = L if kind == 'lower' else U
+    lbl = 'Lower' if kind == 'lower' else 'Upper'
+    ax.set_title(f'{lbl} Darboux Sum, n={n}, value={val:.5f}')
+    ax.set_xlabel('x')
+    ax.set_ylabel('y')
+    ax.legend()
+    ax.grid(True, ls='--', alpha=0.5)
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+plot_darboux(10, axes[0], 'lower')
+plot_darboux(10, axes[1], 'upper')
+plt.tight_layout()
+plt.savefig('darboux_n10.pdf', dpi=150)
+plt.show()
